@@ -282,8 +282,14 @@
     .card { padding: 20px 16px; }
     .bar button { padding: 13px 14px; }
     #cat { width: 76px; height: 80px; }
+    /* Too narrow to share a row, so the bubble goes under the cat at full
+       width, with its tail pointing up. */
+    #cat-corner { flex-direction: column; align-items: stretch; gap: 10px; }
     #bubble { padding: 12px 14px; }
-    #bubble::after { top: 22px; }
+    #bubble::after {
+      left: 29px; top: -9px;
+      border: 9px solid transparent; border-bottom-color: #fdfaf1; border-top: 0;
+    }
   }
 </style>
 </head>
