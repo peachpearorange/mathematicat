@@ -310,7 +310,7 @@
 
   <div class="card">
     <div class="tag" id="tag">Problem 1</div>
-    <div class="problem" id="problem">Waking the cat...</div>
+    <div class="problem" id="problem">Loading...</div>
 
 <div id="cat-corner">
   <svg id="cat" viewBox="0 0 190 200" aria-label="MathematiCat">
@@ -415,7 +415,7 @@
     </div>
     <div id="picker-list"></div>
     <div class="picker-foot">
-      <span class="dim">Sources run roughly easiest to hardest.</span>
+      <span class="dim">Sorted roughly from easiest to hardest.</span>
       <button id="reset" class="ghost">Reset progress</button>
     </div>
   </div>
@@ -4358,7 +4358,7 @@ const BANK = [
 // one, so it doubles as the grouping. Each entry is tagged by reading its own
 // text rather than by index, so inserting problems anywhere stays safe.
 const GROUPS = [
-  { id: "warmup",    name: "Warm-ups",                 note: "written for this game, BMO1 territory" },
+  { id: "warmup",    name: "Warm-ups",                 note: "original problems, up to about BMO Round 1 level" },
   { id: "earlyrounds", name: "Early rounds", note: "early qualifying round" },
   { id: "japanjuniormo", name: "Japan Junior MO", note: "junior olympiad" },
   { id: "juniorbalkanmo", name: "Junior Balkan MO", note: "junior olympiad" },
@@ -4612,7 +4612,7 @@ async function grade(entry, response) {
   const match = text.match(/\{[\s\S]*\}/);
   let parsed = null;
   try { parsed = match ? JSON.parse(match[0]) : null; } catch { parsed = null; }
-  if (!parsed?.verdict) throw new Error("the reply came back in a shape I could not read");
+  if (!parsed?.verdict) throw new Error("The grader sent back something I couldn't read");
   return parsed;
 }
 
@@ -4666,14 +4666,14 @@ async function submit() {
   const response = proofBox.value.trim();
   if (busy || answered) return;
   if (response.length < 15) {
-    say("That is not a proof yet. Give me an argument I can sink my claws into.");
+    say("That's too short to be a proof. Write a bit more and I'll read it.");
     showCat();
     return;
   }
   busy = true;
   submitBtn.disabled = proofBox.disabled = true;
   mood("thinking");
-  say("Let me read this carefully...");
+  say("Reading your proof...");
   showCat();
 
   let result;
@@ -4683,7 +4683,7 @@ async function submit() {
     busy = false;
     submitBtn.disabled = proofBox.disabled = false;
     mood(null);
-    say("I could not reach my library. " + err.message + ". Try submitting again.", "lost");
+    say("I couldn't grade that. " + err.message + ". Try submitting again.", "lost");
     showCat();
     return;
   }
@@ -4712,15 +4712,15 @@ async function submit() {
 }
 
 const SKIPS = [
-  "Skipped. No shame in it, even I nap on the hard ones.",
-  "Off we go. That one can wait in the litter of unproved things.",
-  "Fine, fine. Here is a fresher one.",
-  "Passing on that. My ruler was getting tired anyway."
+  "Skipped. Try this one.",
+  "OK, you can come back to that one later.",
+  "Fine. Here's another.",
+  "Skipped. I was about to take a nap anyway."
 ];
 const ONWARD = [
-  "Onward! Let us see how you handle this one.",
-  "Next. Sharpen those claws.",
-  "A new one. I have high hopes and a long ruler."
+  "Here's the next one.",
+  "Nice work. Now try this one.",
+  "Good. Here's another."
 ];
 
 submitBtn.onclick = submit;
@@ -4761,7 +4761,7 @@ giveupBtn.onclick = () => {
   proofBox.disabled = submitBtn.disabled = true;
   showSketch();
   mood(null);
-  say("Here is the thread to pull on. Read it, then take the next one.");
+  say("The key idea is below. Press Skip when you're ready for another problem.");
   bringUp(reveal, "nearest");
 };
 
@@ -4788,7 +4788,7 @@ GROUPS.forEach(g => {
     row.querySelector(".t").textContent = e.title;
     row.onclick = () => {
       picker.classList.add("hidden");
-      loadProblem(e, "That one it is. Show me what you have.");
+      loadProblem(e, "OK, let's do this one.");
       showProblem();
     };
     body.append(row);
@@ -4815,7 +4815,7 @@ el("picker-close").onclick = () => picker.classList.add("hidden");
 picker.onclick = e => { e.target === picker && picker.classList.add("hidden"); };
 addEventListener("keydown", e => { e.key === "Escape" && picker.classList.add("hidden"); });
 el("reset").onclick = () => {
-  confirm("Forget every solved and seen problem, and every proof you have typed?")
+  confirm("Delete all your progress, including the proofs you've typed?")
     && (solvedSet.clear(), seenSet.clear(), Object.keys(drafts).forEach(k => delete drafts[k]),
         streak = 0, proofBox.value = "", saveProgress(), paintStatus());
 };
@@ -4831,8 +4831,8 @@ addEventListener("load", () => {
 
 const resumed = BANK.find(e => e.id === stored.at);
 resumed
-  ? loadProblem(resumed, "You are back. This is where we left off, and my ruler has not moved either.")
-  : nextProblem("I am the MathematiCat. Welcome to the proof puzzle game. Write your argument, and my ruler shall judge its rigour.");
+  ? loadProblem(resumed, "Welcome back. This is the problem you were on.")
+  : nextProblem("Hi, I'm the MathematiCat. Write a proof in the box and press Submit, and I'll check it.");
 </script>
 </body>
 </html>
