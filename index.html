@@ -231,6 +231,7 @@
      gap under the last line, which reads as lopsided padding. */
   #bubble .verdict, #bubble #typed { display: block; }
   #bubble #typed:empty { display: none; }
+  #bubble .unsaid { visibility: hidden; }
   /* Tail points down at the cat's head. */
   #bubble::after {
     content: ""; position: absolute; left: 46px; bottom: -9px;
@@ -254,6 +255,36 @@
     #bubble { max-width: 250px; }
     #bubble::after { left: 36px; }
   }
+  /* Phones and small tablets have no spare margin at all, so a floating cat
+     would cover the proof box. Here it sits in the page between the problem and
+     the box, so its comment is right above the words it is about while you
+     revise them. PHONE in the script matches this width. */
+  @media (max-width: 950px) {
+    body { padding-bottom: 28px; }
+    .card, #cat-corner, .reveal { scroll-margin: 12px; }
+    #cat-corner { position: static; flex-direction: row; gap: 14px; margin-top: 20px; }
+    #cat { flex: none; width: 96px; height: 101px; }
+    #bubble { flex: 1; min-width: 0; max-width: none; overflow-wrap: anywhere; }
+    #bubble::after {
+      left: -9px; bottom: auto; top: 30px;
+      border: 9px solid transparent; border-right-color: #fdfaf1; border-left: 0;
+    }
+    /* The box starts short, so comment, proof and buttons share a screen, and
+       grows with the proof. Browsers without field-sizing scroll inside it. */
+    textarea { min-height: 200px; margin-top: 16px; field-sizing: content; }
+    .hint { display: none; }
+    /* Opens at full height at once, so it can be scrolled to. */
+    .reveal { transition: none; }
+    .reveal.open { max-height: none; }
+  }
+  @media (max-width: 500px) {
+    body { padding: 20px 12px; }
+    .card { padding: 20px 16px; }
+    .bar button { padding: 13px 14px; }
+    #cat { width: 76px; height: 80px; }
+    #bubble { padding: 12px 14px; }
+    #bubble::after { top: 22px; }
+  }
 </style>
 </head>
 <body>
@@ -274,34 +305,6 @@
   <div class="card">
     <div class="tag" id="tag">Problem 1</div>
     <div class="problem" id="problem">Waking the cat...</div>
-
-    <textarea id="proof" spellcheck="false" autocomplete="off"></textarea>
-
-    <div class="bar">
-      <button id="submit">Submit</button>
-      <button id="skip" class="ghost">Skip</button>
-      <button id="giveup" class="ghost">Show key idea</button>
-      <span class="hint">Ctrl+Enter to submit</span>
-    </div>
-
-    <div class="reveal" id="reveal"></div>
-  </div>
-<p class="credit">Olympiad problems and solution sketches come from <a href="https://huggingface.co/datasets/Hothan/OlympiadBench">OlympiadBench</a>, used under the Apache 2.0 licence, and from <a href="https://mathnet.mit.edu/">MathNet</a> (Alshammari et al.), used under CC BY 4.0; statements and solutions from both were reformatted for this page. The warm-up problems are original to this page.</p></div>
-
-<div id="picker" class="hidden">
-  <div class="picker-panel">
-    <div class="picker-head">
-      <b>Pick a problem</b>
-      <span class="dim" id="picker-total"></span>
-      <button id="picker-close" class="ghost">Close</button>
-    </div>
-    <div id="picker-list"></div>
-    <div class="picker-foot">
-      <span class="dim">Sources run roughly easiest to hardest.</span>
-      <button id="reset" class="ghost">Reset progress</button>
-    </div>
-  </div>
-</div>
 
 <div id="cat-corner">
   <svg id="cat" viewBox="0 0 190 200" aria-label="MathematiCat">
@@ -382,6 +385,34 @@
   </svg>
 
   <div id="bubble" class="hidden"></div>
+</div>
+
+    <textarea id="proof" spellcheck="false" autocomplete="off"></textarea>
+
+    <div class="bar">
+      <button id="submit">Submit</button>
+      <button id="skip" class="ghost">Skip</button>
+      <button id="giveup" class="ghost">Show key idea</button>
+      <span class="hint">Ctrl+Enter to submit</span>
+    </div>
+
+    <div class="reveal" id="reveal"></div>
+  </div>
+<p class="credit">Olympiad problems and solution sketches come from <a href="https://huggingface.co/datasets/Hothan/OlympiadBench">OlympiadBench</a>, used under the Apache 2.0 licence, and from <a href="https://mathnet.mit.edu/">MathNet</a> (Alshammari et al.), used under CC BY 4.0; statements and solutions from both were reformatted for this page. The warm-up problems are original to this page.</p></div>
+
+<div id="picker" class="hidden">
+  <div class="picker-panel">
+    <div class="picker-head">
+      <b>Pick a problem</b>
+      <span class="dim" id="picker-total"></span>
+      <button id="picker-close" class="ghost">Close</button>
+    </div>
+    <div id="picker-list"></div>
+    <div class="picker-foot">
+      <span class="dim">Sources run roughly easiest to hardest.</span>
+      <button id="reset" class="ghost">Reset progress</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -4466,6 +4497,15 @@ function renderMath(node, text) {
 }
 
 // ---------------------------------------------------------------- the cat
+// On a phone the cat is part of the page (see the 950px rule in the styles), so
+// things need scrolling to, and focusing the box would raise the keyboard over
+// whatever the cat just said.
+const PHONE = matchMedia("(max-width: 950px)");
+const bringUp = (node, block = "start") => PHONE.matches && node.scrollIntoView({ block, behavior: "smooth" });
+const showCat = () => bringUp(el("cat-corner"));
+const showProblem = () => bringUp(document.querySelector(".card"));
+const focusProof = () => PHONE.matches || proofBox.focus();
+
 let typeTimer = null;
 const HEADING = { correct: "Correct!", partial: "Slight issue there...", wrong: "Not quite.", lost: "Hmph." };
 
@@ -4475,15 +4515,25 @@ function say(text, verdict) {
   bubble.innerHTML = verdict
     ? '<span class="verdict ' + verdict + '">' + HEADING[verdict] + '</span><span id="typed"></span>'
     : '<span id="typed"></span>';
-  const target = el("typed"), chars = [...text];
+  // The whole reply is laid out unseen and then uncovered a letter at a time, a
+  // formula counting as one letter. The bubble is its final size from the start,
+  // so nothing around it moves while the cat talks.
+  const target = el("typed");
+  renderMath(target, text);
+  const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT), texts = [];
+  while (walker.nextNode()) walker.currentNode.parentElement.closest(".katex") || texts.push(walker.currentNode);
+  texts.forEach(t => t.replaceWith(...[...t.data].map(c => {
+    const letter = document.createElement("span");
+    letter.className = "letter";
+    letter.textContent = c;
+    return letter;
+  })));
+  const units = [...target.querySelectorAll(".letter, .katex")];
+  units.forEach(u => u.classList.add("unsaid"));
   let i = 0;
   typeTimer = setInterval(() => {
-    target.textContent += chars[i++] ?? "";
-    // KaTeX cannot render a formula that is still being typed, so render at the end.
-    if (i >= chars.length) {
-      clearInterval(typeTimer);
-      renderMath(target, text);
-    }
+    units[i++]?.classList.remove("unsaid");
+    i >= units.length && clearInterval(typeTimer);
   }, 12);
 }
 
@@ -4582,7 +4632,7 @@ function loadProblem(entry, greeting) {
   proofBox.disabled = submitBtn.disabled = giveupBtn.disabled = false;
   skipBtn.textContent = "Skip";
   skipBtn.classList.remove("lit");
-  proofBox.focus();
+  focusProof();
   mood(null);
   greeting ? say(greeting) : bubble.classList.add("hidden");
 }
@@ -4611,12 +4661,14 @@ async function submit() {
   if (busy || answered) return;
   if (response.length < 15) {
     say("That is not a proof yet. Give me an argument I can sink my claws into.");
+    showCat();
     return;
   }
   busy = true;
   submitBtn.disabled = proofBox.disabled = true;
   mood("thinking");
   say("Let me read this carefully...");
+  showCat();
 
   let result;
   try {
@@ -4626,6 +4678,7 @@ async function submit() {
     submitBtn.disabled = proofBox.disabled = false;
     mood(null);
     say("I could not reach my library. " + err.message + ". Try submitting again.", "lost");
+    showCat();
     return;
   }
 
@@ -4645,9 +4698,10 @@ async function submit() {
     mood(result.verdict === "partial" ? null : "sad");
     proofBox.disabled = submitBtn.disabled = false;
     answered = false;   // a partial or wrong proof can be revised and resubmitted
-    proofBox.focus();
+    focusProof();
   }
   say(result.says || "...", result.verdict);
+  showCat();
   saveProgress();
 }
 
@@ -4692,6 +4746,7 @@ skipBtn.onclick = () => {
   won || (streak = 0, saveProgress());
   const pool = won ? ONWARD : SKIPS;
   nextProblem(pool[Math.floor(Math.random() * pool.length)]);
+  showProblem();
 };
 giveupBtn.onclick = () => {
   answered = true;
@@ -4701,6 +4756,7 @@ giveupBtn.onclick = () => {
   showSketch();
   mood(null);
   say("Here is the thread to pull on. Read it, then take the next one.");
+  bringUp(reveal, "nearest");
 };
 
 // ---------------------------------------------------------------- picker
@@ -4727,6 +4783,7 @@ GROUPS.forEach(g => {
     row.onclick = () => {
       picker.classList.add("hidden");
       loadProblem(e, "That one it is. Show me what you have.");
+      showProblem();
     };
     body.append(row);
   });
